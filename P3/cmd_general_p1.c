@@ -127,6 +127,10 @@ static const tHelp helps[] = {
     {"memfill", "memfill addr cont hcode", "Llena cont bytes a partir de la direccion addr con el byte hcode (hexadecimal)"},
     {"memdump", "memdump addr cont",       "Vuelca en pantalla cont bytes a partir de la direccion addr, en hexadecimal y como caracteres"},
     {"recurse", "recurse [n]", "Llama de forma recursiva desde n a 0 mostrando en cada nivel las direcciones de memoria automáticas vs estáticas"},
+    {"getuid", "getuid",            "Muestra las credenciales (real y efectiva) del proceso que ejecuta el shell"},
+    {"setuid", "setuid [-l] id",    "Cambia la credencial efectiva del proceso que ejecuta el shell\n id: establece la credencial al valor numerico id\n -l id: establece la credencial al login id\n"},
+    {"prio",   "prio [pid] [valor]", "Muestra la prioridad del proceso pid o, si se da valor, la cambia a valor"},
+    {"path",   "path [-add|-del|-clear|-path] [dir]", "Manipula o muestra la ruta de busqueda del shell (path)\n -add dir: anade dir a la ruta de busqueda\n -del dir: elimina dir de la ruta de busqueda\n -clear: vacia la ruta de busqueda\n -path: importa el PATH en la ruta de busqueda\n"},
     {NULL, NULL, NULL}
 };
 

@@ -10,6 +10,7 @@
 #include "comun.h"
 #include "memoria_p2.h"
 #include "tabla_p1.h"
+#include "ruta_p3.h"
 #include "shell.h"
 
 
@@ -21,6 +22,7 @@ int main(void)
     atexit(LiberarTabla);
     inicializarLista();
     atexit(liberarLista);
+    atexit(LiberarRuta);
 
     while (1) {
         printf("-> ");

@@ -4,5 +4,9 @@
 void Cmd_exec(char *tr[]);
 void Cmd_pplano(char *arg[]);
 void Cmd_splano(char *arg[]);
+void Cmd_getuid(char *tr[]);
+void Cmd_setuid(char *tr[]);
+void Cmd_prio(char *tr[]);
+void Cmd_path(char *tr[]);
 
 #endif

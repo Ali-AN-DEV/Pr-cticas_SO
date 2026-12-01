@@ -8,8 +8,12 @@
 #include <unistd.h>
 #include <string.h>
 #include <sys/wait.h>
+#include <sys/resource.h>
+#include <pwd.h>
+#include <errno.h>
 
 #include "comun.h"
+#include "ruta_p3.h"
 #include "cmd_procesos_p3.h"
 
 static int ComprobarSegundoPlano(char *tr[])
@@ -56,3 +60,99 @@ void Cmd_pplano(char *arg[])
     Proceso(arg, 0);
 }
 
+
+static const char *NombreUsuario(uid_t uid)
+{
+    struct passwd *p = getpwuid(uid);
+    return p != NULL ? p->pw_name : "???";
+}
+
+static void MostrarCredenciales(void)
+{
+    uid_t real = getuid(), efectiva = geteuid();
+
+    printf("Credencial real: %d, (%s)\n", (int) real, NombreUsuario(real));
+    printf("Credencial efectiva: %d, (%s)\n", (int) efectiva, NombreUsuario(efectiva));
+}
+
+void Cmd_getuid(char *tr[])
+{
+    (void) tr;   /* no usa argumentos */
+    MostrarCredenciales();
+}
+
+void Cmd_setuid(char *tr[])
+{
+    uid_t uid;
+    struct passwd *p;
+
+    if (tr[0] == NULL || (!strcmp(tr[0], "-l") && tr[1] == NULL)) {
+        MostrarCredenciales();
+        return;
+    }
+
+    if (!strcmp(tr[0], "-l")) {                 /* setuid -l login */
+        if ((p = getpwnam(tr[1])) == NULL) {
+            printf("Usuario no existente %s\n", tr[1]);
+            return;
+        }
+        uid = p->pw_uid;
+    } else                                      /* setuid id */
+        uid = (uid_t) atoi(tr[0]);
+
+    if (seteuid(uid) == -1)
+        perror("Imposible cambiar credencial");
+}
+
+
+void Cmd_prio(char *tr[])
+{
+    pid_t pid;
+    int prio;
+
+    if (tr[0] == NULL)   /* igual que el shell de referencia: no hace nada */
+        return;
+    pid = (pid_t) atoi(tr[0]);
+
+    if (tr[1] == NULL) {                        /* prio pid: mostrar */
+        /* getpriority puede devolver -1 como prioridad valida:
+           la unica forma de distinguir el error es mirar errno */
+        errno = 0;
+        prio = getpriority(PRIO_PROCESS, pid);
+        if (prio == -1 && errno != 0)
+            printf("Imposible obtener prioridad de proceso %d: %s\n", (int) pid, strerror(errno));
+        else
+            printf("Prioridad del proceso %d es %d\n", (int) pid, prio);
+        return;
+    }
+
+    /* prio pid valor: cambiar */
+    if (setpriority(PRIO_PROCESS, pid, atoi(tr[1])) == -1)
+        printf("Imposible cambiar la prioridad del proceso %d: %s\n", (int) pid, strerror(errno));
+}
+
+
+void Cmd_path(char *tr[])
+{
+    if (tr[0] == NULL) {                        /* sin argumentos: mostrar */
+        ListarRuta();
+        return;
+    }
+
+    if (!strcmp(tr[0], "-add")) {
+        if (tr[1] == NULL)
+            printf("uso: path -add dir\n");
+        else if (!AnadirDirRuta(tr[1]))
+            perror("Imposible realizar operacion -add");
+    } else if (!strcmp(tr[0], "-del")) {
+        if (tr[1] == NULL)
+            printf("uso: path -del dir\n");
+        else if (!EliminarDirRuta(tr[1]))
+            printf("Imposible realizar operacion -del: %s no esta en la ruta\n", tr[1]);
+    } else if (!strcmp(tr[0], "-clear"))
+        VaciarRuta();
+    else if (!strcmp(tr[0], "-path"))
+        printf("Importados %d directorios en la ruta de busqueda\n", ImportarPATH());
+    else
+        printf("Argumento incorrecto %s\n", tr[0]);
+}
