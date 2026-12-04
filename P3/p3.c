@@ -13,6 +13,7 @@
 #include "ruta_p3.h"
 #include "shell.h"
 #include "entorno_p3.h"
+#include "procesos_p3.h"
 
 
 int main(int argc, char *argv[], char *envp[])
@@ -29,6 +30,7 @@ int main(int argc, char *argv[], char *envp[])
     atexit(liberarLista);
     atexit(LiberarRuta);
     atexit(LiberarEntorno);
+    atexit(VaciarListaProcesos);
 
     while (1) {
         printf("-> ");

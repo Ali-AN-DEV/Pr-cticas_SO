@@ -140,6 +140,11 @@ static const tHelp helps[] = {
     {"ejecpri", "ejecpri prio [VAR1 VAR2 ...] prog [args...]", "Ejecuta, sin crear proceso, prog con argumentos con la prioridad cambiada a prio"},
     {"pplano",    "pplano [VAR1 VAR2 ...] prog [args...]", "Crea un proceso que ejecuta en primer plano prog con argumentos\n (VAR1, VAR2...: entorno con solo esas variables, como en ejec)\n"},
     {"pplanopri", "pplanopri prio [VAR1 VAR2 ...] prog [args...]", "Crea un proceso que ejecuta en primer plano prog con argumentos con la prioridad cambiada a prio"},
+    {"splano",    "splano [VAR1 VAR2 ...] prog [args...]", "Crea un proceso que ejecuta en segundo plano prog con argumentos"},
+    {"jobs",      "jobs", "Lista los procesos en segundo plano"},
+    {"splanopri", "splanopri prio [VAR1 VAR2 ...] prog [args...]", "Crea un proceso que ejecuta en segundo plano prog con argumentos con la prioridad cambiada a prio"},
+    {"deljobs",   "deljobs [-term][-sig]", "Elimina procesos de la lista de procesos en segundo plano\n -term: los terminados\n -sig: los terminados por senal\n"},
+    
     {NULL, NULL, NULL}
 };
 

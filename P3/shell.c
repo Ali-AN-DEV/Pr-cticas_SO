@@ -58,7 +58,10 @@ static void DecidirComando(char *tr[])
     else if (!strcmp(tr[0], "fork")) Cmd_fork(tr + 1);
     else if (!strcmp(tr[0], "ejec")) Cmd_ejec(tr + 1);
     else if (!strcmp(tr[0], "ejecpri")) Cmd_ejecpri(tr + 1);
-
+    else if (!strcmp(tr[0], "jobs")) Cmd_jobs(tr + 1);
+    else if (!strcmp(tr[0], "splanopri")) Cmd_splanopri(tr + 1);
+    else if (!strcmp(tr[0], "deljobs")) Cmd_deljobs(tr + 1);
+    
     else Cmd_pplano(tr);
 }
 

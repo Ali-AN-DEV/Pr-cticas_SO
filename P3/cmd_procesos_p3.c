@@ -16,6 +16,7 @@
 #include "ruta_p3.h"
 #include "cmd_procesos_p3.h"
 #include "entorno_p3.h"
+#include "procesos_p3.h"
 
 static const char *NombreUsuario(uid_t uid)
 {
@@ -56,7 +57,7 @@ void Cmd_setuid(char *tr[])
     } else                                      /* setuid id */
         uid = (uid_t) atoi(tr[0]);
 
-    if (seteuid(uid) == -1)
+    if (setuid(uid) == -1)
         perror("Imposible cambiar credencial");
 }
 
@@ -201,8 +202,9 @@ void Cmd_fork(char *tr[])
     if ((pid = fork()) == -1)
         perror("Imposible hacer fork");
     else if (pid == 0) {
-        /* TODO jobs: el hijo deberia vaciar su copia de la lista de
-           procesos en segundo plano (no son hijos suyos) */
+        /* los procesos de la lista son hijos del PADRE, no de este
+           nuevo shell: no puede esperarlos, asi que vacia su copia */
+        VaciarListaProcesos();
         printf("ejecutando proceso %d\n", (int) getpid());
     } else
         waitpid(pid, NULL, 0);
@@ -283,7 +285,9 @@ static void CrearProceso(char *tr[], int cambiarPrio, int prio, int esperar)
     }
     if (esperar)
         waitpid(pid, NULL, 0);
-    /* TODO splano: en segundo plano hay que anadir pid a la lista de jobs */
+    /* Para splano: en segundo plano hay que anadir pid a la lista de jobs */
+    else if (!InsertarProceso(pid, tr)) /* segundo plano: apuntarlo y seguir */
+        perror("Imposible anadir el proceso a la lista");
 }
 
 void Cmd_pplano(char *tr[])
@@ -296,4 +300,40 @@ void Cmd_pplanopri(char *tr[])
     if (tr[0] == NULL)           /* como la referencia: sin argumentos no hace nada */
         return;
     CrearProceso(tr + 1, 1, atoi(tr[0]), 1);
+}
+
+void Cmd_splano(char *tr[])
+{
+    CrearProceso(tr, 0, 0, 0);   /* esperar = 0: segundo plano */
+}
+
+
+void Cmd_splanopri(char *tr[])
+{
+    if (tr[0] == NULL)           /* como la referencia: sin argumentos no hace nada */
+        return;
+    CrearProceso(tr + 1, 1, atoi(tr[0]), 0);   /* cambiar prio en el hijo, sin esperar */
+}
+
+/* ---------------- jobs ---------------- */
+
+void Cmd_jobs(char *tr[])
+{
+    (void) tr;
+    ActualizarProcesos();        /* primero actualizar los estados, luego mostrar */
+    ListarProcesos();
+}
+
+void Cmd_deljobs(char *tr[])
+{
+    int i;
+
+    ActualizarProcesos();
+    for (i = 0; tr[i] != NULL; i++) {   /* como la referencia: otras opciones se ignoran */
+        if (!strcmp(tr[i], "-term"))
+            BorrarProcesos(TERMINADO);
+        else if (!strcmp(tr[i], "-sig"))
+            BorrarProcesos(SENALADO);
+    }
+    ListarProcesos();                     /* y muestra lo que queda */
 }

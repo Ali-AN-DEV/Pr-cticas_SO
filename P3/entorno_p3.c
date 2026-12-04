@@ -4,6 +4,7 @@
 #include <errno.h>
 #include "entorno_p3.h"
 
+
 /* Direccion del tercer argumento de main. Ese argumento vive en la pila
    de main, y main no termina mientras el shell funciona: sigue siendo valida. */
 static char ***arg3 = NULL;
