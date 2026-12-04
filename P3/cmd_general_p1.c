@@ -131,6 +131,10 @@ static const tHelp helps[] = {
     {"setuid", "setuid [-l] id",    "Cambia la credencial efectiva del proceso que ejecuta el shell\n id: establece la credencial al valor numerico id\n -l id: establece la credencial al login id\n"},
     {"prio",   "prio [pid] [valor]", "Muestra la prioridad del proceso pid o, si se da valor, la cambia a valor"},
     {"path",   "path [-add|-del|-clear|-path] [dir]", "Manipula o muestra la ruta de busqueda del shell (path)\n -add dir: anade dir a la ruta de busqueda\n -del dir: elimina dir de la ruta de busqueda\n -clear: vacia la ruta de busqueda\n -path: importa el PATH en la ruta de busqueda\n"},
+    {"showenv", "showenv [-environ|-addr]", "Muestra el entorno del proceso\n -environ: accede usando environ (en lugar del tercer arg de main)\n -addr: muestra el valor y donde se almacenan environ y el 3er arg de main\n"},
+    {"showvar", "showvar var", "Muestra el valor y las direcciones de la variable de entorno var"},       
+    {"changevar", "changevar [-a|-e|-p] var valor", "Cambia el valor de una variable de entorno\n -a: accede por el tercer arg de main\n -e: accede mediante environ\n -p: accede mediante putenv\n"},
+    
     {NULL, NULL, NULL}
 };
 

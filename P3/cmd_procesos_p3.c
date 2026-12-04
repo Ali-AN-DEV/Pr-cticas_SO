@@ -3,6 +3,8 @@
    jobs, deljobs.
    De momento estan las versiones de exec/pplano/splano de la P1:
    hay que rehacerlas segun el enunciado de la P3 (progspec + execve). */
+
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -15,6 +17,7 @@
 #include "comun.h"
 #include "ruta_p3.h"
 #include "cmd_procesos_p3.h"
+#include "entorno_p3.h"
 
 static int ComprobarSegundoPlano(char *tr[])
 {
@@ -155,4 +158,78 @@ void Cmd_path(char *tr[])
         printf("Importados %d directorios en la ruta de busqueda\n", ImportarPATH());
     else
         printf("Argumento incorrecto %s\n", tr[0]);
+}
+
+
+/* Imprime un entorno: direccion_del_puntero->nombre[i]=(direccion_de_la_cadena) cadena */
+static void MostrarEntorno(char **entorno, const char *nombre)
+{
+    int i;
+
+    for (i = 0; entorno[i] != NULL; i++)
+        printf("%p->%s[%d]=(%p) %s\n",
+               (void *) &entorno[i], nombre, i, (void *) entorno[i], entorno[i]);
+}
+
+void Cmd_showenv(char *tr[])
+{
+    if (tr[0] == NULL)
+        MostrarEntorno(Arg3Main(), "main arg3");
+    else if (!strcmp(tr[0], "-environ"))
+        MostrarEntorno(environ, "environ");
+    else if (!strcmp(tr[0], "-addr")) {
+        /* valor (a donde apuntan) y direccion (donde estan guardados) */
+        printf("environ:   %p (almacenado en %p)\n", (void *) environ, (void *) &environ);
+        printf("main arg3: %p (almacenado en %p)\n", (void *) Arg3Main(), (void *) DirArg3Main());
+    } else
+        printf("Uso: showenv [-environ|-addr]\n");
+}
+
+void Cmd_showvar(char *tr[])
+{
+    char **e;
+    char *valor;
+    int pos;
+
+    if (tr[0] == NULL) {          /* sin variable: igual que showenv */
+        Cmd_showenv(tr);
+        return;
+    }
+
+    /* La misma variable buscada de tres formas. Solo se imprime donde se encuentra */
+    e = Arg3Main();
+    if ((pos = BuscarVariable(tr[0], e)) != -1)
+        printf("Con arg3 main %s(%p) @%p\n", e[pos], (void *) e[pos], (void *) &e[pos]);
+
+    e = environ;
+    if ((pos = BuscarVariable(tr[0], e)) != -1)
+        printf("  Con environ %s(%p) @%p\n", e[pos], (void *) e[pos], (void *) &e[pos]);
+
+    /* getenv devuelve un puntero al VALOR, justo despues del '=' */
+    if ((valor = getenv(tr[0])) != NULL)
+        printf("   Con getenv %s(%p)\n", valor, (void *) valor);
+}
+
+void Cmd_changevar(char *tr[])
+{
+    int r;
+
+    if (tr[0] == NULL || tr[1] == NULL || tr[2] == NULL) {
+        printf("Uso: changevar [-a|-e|-p] var valor\n");
+        return;
+    }
+
+    if (!strcmp(tr[0], "-a"))
+        r = CambiarVariable(tr[1], tr[2], Arg3Main());
+    else if (!strcmp(tr[0], "-e"))
+        r = CambiarVariable(tr[1], tr[2], environ);
+    else if (!strcmp(tr[0], "-p"))
+        r = CambiarVariablePutenv(tr[1], tr[2]);
+    else {
+        printf("Uso: changevar [-a|-e|-p] var valor\n");
+        return;
+    }
+
+    if (r == -1)
+        perror("Imposible cambiar variable");
 }

@@ -52,7 +52,10 @@ static void DecidirComando(char *tr[])
     else if (!strcmp(tr[0], "setuid")) Cmd_setuid(tr + 1);
     else if (!strcmp(tr[0], "prio")) Cmd_prio(tr + 1);
     else if (!strcmp(tr[0], "path")) Cmd_path(tr + 1);
-    
+    else if (!strcmp(tr[0], "showenv")) Cmd_showenv(tr + 1);
+    else if (!strcmp(tr[0], "showvar")) Cmd_showvar(tr + 1);
+    else if (!strcmp(tr[0], "changevar")) Cmd_changevar(tr + 1);
+
     else Cmd_pplano(tr);
 }
 

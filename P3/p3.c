@@ -12,17 +12,25 @@
 #include "tabla_p1.h"
 #include "ruta_p3.h"
 #include "shell.h"
+#include "entorno_p3.h"
+#include "entorno_p3.h"
 
 
-int main(void)
+int main(int argc, char *argv[], char *envp[])
 {
     char entrada[MAXENTRADA];
 
+    (void) argc;   /* de momento no usamos argc ni argv */
+    (void) argv;
+    GuardarArg3Main(&envp);
+
+    InicializarTabla();
     InicializarTabla();
     atexit(LiberarTabla);
     inicializarLista();
     atexit(liberarLista);
     atexit(LiberarRuta);
+    atexit(LiberarEntorno);
 
     while (1) {
         printf("-> ");
