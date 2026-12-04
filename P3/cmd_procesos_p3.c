@@ -30,12 +30,6 @@ static int ComprobarSegundoPlano(char *tr[])
     return 0;
 }
 
-void Cmd_exec(char *tr[])
-{
-    if (execvp(tr[0], tr) == -1)
-        perror("Imposible ejecutar");
-}
-
 static void Proceso(char *tr[], int splano)
 {
     pid_t pid;
@@ -46,7 +40,10 @@ static void Proceso(char *tr[], int splano)
         return;
     }
     if (pid == 0) {  /* proceso hijo */
-        Cmd_exec(tr);
+        /* PROVISIONAL (P1): cuando se rehagan pplano/splano, aqui ira
+           EjecutarProgspec(tr, 0, 0) */
+        execvp(tr[0], tr);
+        perror("Imposible ejecutar");
         exit(255);   /* por si falla exec */
     }
     if (!background)
@@ -113,11 +110,10 @@ void Cmd_prio(char *tr[])
     pid_t pid;
     int prio;
 
-    if (tr[0] == NULL)   /* igual que el shell de referencia: no hace nada */
-        return;
-    pid = (pid_t) atoi(tr[0]);
+    /* sin pid: el del propio shell (como el shell de referencia) */
+    pid = tr[0] == NULL ? getpid() : (pid_t) atoi(tr[0]);
 
-    if (tr[1] == NULL) {                        /* prio pid: mostrar */
+    if (tr[0] == NULL || tr[1] == NULL) {       /* prio [pid]: mostrar */
         /* getpriority puede devolver -1 como prioridad valida:
            la unica forma de distinguir el error es mirar errno */
         errno = 0;
@@ -144,14 +140,15 @@ void Cmd_path(char *tr[])
 
     if (!strcmp(tr[0], "-add")) {
         if (tr[1] == NULL)
-            printf("uso: path -add dir\n");
+            printf("Imposible realizar operacion -add: %s\n", strerror(EFAULT));
         else if (!AnadirDirRuta(tr[1]))
             perror("Imposible realizar operacion -add");
     } else if (!strcmp(tr[0], "-del")) {
+        /* como la referencia: si dir no esta en la ruta, no dice nada */
         if (tr[1] == NULL)
-            printf("uso: path -del dir\n");
-        else if (!EliminarDirRuta(tr[1]))
-            printf("Imposible realizar operacion -del: %s no esta en la ruta\n", tr[1]);
+            printf("Imposible realizar operacion -del: %s\n", strerror(ENOENT));
+        else
+            EliminarDirRuta(tr[1]);
     } else if (!strcmp(tr[0], "-clear"))
         VaciarRuta();
     else if (!strcmp(tr[0], "-path"))
@@ -232,4 +229,79 @@ void Cmd_changevar(char *tr[])
 
     if (r == -1)
         perror("Imposible cambiar variable");
+}
+
+
+/* ---------------- fork ---------------- */
+
+void Cmd_fork(char *tr[])
+{
+    pid_t pid;
+
+    (void) tr;   /* no usa argumentos */
+    /* Vaciamos el buffer de stdout ANTES del fork: si no, lo que quedase
+       pendiente estaria copiado en el hijo y se imprimiria dos veces */
+    fflush(stdout);
+    if ((pid = fork()) == -1)
+        perror("Imposible hacer fork");
+    else if (pid == 0) {
+        /* TODO jobs: el hijo deberia vaciar su copia de la lista de
+           procesos en segundo plano (no son hijos suyos) */
+        printf("ejecutando proceso %d\n", (int) getpid());
+    } else
+        waitpid(pid, NULL, 0);
+}
+
+/* ---------------- progspec: ejec, ejecpri ---------------- */
+
+/* Ejecuta, SIN crear proceso, el progspec  [VAR1 VAR2 ...] prog [args...]
+   - VAR1, VAR2...: mientras las palabras sean variables que existen en
+     environ, se meten (con su valor) en un entorno nuevo, y solo con ellas
+     se ejecuta prog. Si no hay ninguna, prog hereda environ completo.
+   - prog se busca en la ruta del shell (comando path), salvo que tenga '/'.
+   - si cambiarPrio, antes se pone la prioridad del proceso a prio.
+   Si todo va bien NO vuelve (execve sustituye el programa). Si vuelve,
+   ya ha mostrado el error. La usaran tambien pplano, splano...           */
+static void EjecutarProgspec(char *tr[], int cambiarPrio, int prio)
+{
+    char *entorno[MAXENTRADA / 2];   /* como mucho tantas como palabras */
+    const char *ruta;
+    int i, nvars = 0, pos;
+
+    for (i = 0; tr[i] != NULL && (pos = BuscarVariable(tr[i], environ)) != -1; i++)
+        entorno[nvars++] = environ[pos];   /* "VAR=valor" tal cual esta en environ */
+    entorno[nvars] = NULL;
+
+    if (tr[i] == NULL) {                   /* no hay programa */
+        printf("Imposible ejecutar: %s\n", strerror(EFAULT));
+        return;
+    }
+    if ((ruta = BuscarEjecutable(tr[i])) == NULL) {
+        printf("Imposible ejecutar: %s\n", strerror(ENOENT));
+        return;
+    }
+    if (cambiarPrio && setpriority(PRIO_PROCESS, 0, prio) == -1) {   /* 0 = este proceso */
+        int err = errno;                    /* perror puede cambiar errno */
+        perror("Imposible cambiar prioridad");
+        errno = err;
+        perror("Imposible ejecutar");       /* la referencia muestra los dos */
+        return;
+    }
+
+    /* execve tira el buffer de stdout sin escribirlo: lo vaciamos antes */
+    fflush(stdout);
+    execve(ruta, &tr[i], nvars > 0 ? entorno : environ);
+    perror("Imposible ejecutar");
+}
+
+void Cmd_ejec(char *tr[])
+{
+    EjecutarProgspec(tr, 0, 0);
+}
+
+void Cmd_ejecpri(char *tr[])
+{
+    if (tr[0] == NULL)   /* como la referencia: sin argumentos no hace nada */
+        return;
+    EjecutarProgspec(tr + 1, 1, atoi(tr[0]));
 }

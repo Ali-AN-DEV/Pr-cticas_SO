@@ -135,6 +135,9 @@ static const tHelp helps[] = {
     {"showvar", "showvar var", "Muestra el valor y las direcciones de la variable de entorno var"},       
     {"changevar", "changevar [-a|-e|-p] var valor", "Cambia el valor de una variable de entorno\n -a: accede por el tercer arg de main\n -e: accede mediante environ\n -p: accede mediante putenv\n"},
     
+    {"fork",    "fork", "El shell hace fork y queda en espera a que su hijo termine"},
+    {"ejec",    "ejec [VAR1 VAR2 ...] prog [args...]", "Ejecuta, sin crear proceso, prog con argumentos\n en un entorno que contiene solo las variables VAR1, VAR2... (si no se dan, el entorno completo)\n"},
+    {"ejecpri", "ejecpri prio [VAR1 VAR2 ...] prog [args...]", "Ejecuta, sin crear proceso, prog con argumentos con la prioridad cambiada a prio"},
     {NULL, NULL, NULL}
 };
 

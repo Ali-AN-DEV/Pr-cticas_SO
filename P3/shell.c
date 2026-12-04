@@ -17,7 +17,6 @@ static void DecidirComando(char *tr[])
     else if (!strcmp(tr[0], "exit")) exit(0);
     else if (!strcmp(tr[0], "bye")) exit(0);
     else if (!strcmp(tr[0], "authors")) Cmd_authors(tr + 1);
-    else if (!strcmp(tr[0], "exec")) Cmd_exec(tr + 1);
     else if (!strcmp(tr[0], "pplano")) Cmd_pplano(tr + 1);
     else if (!strcmp(tr[0], "splano")) Cmd_splano(tr + 1);
     else if (!strcmp(tr[0], "chdir")) Cmd_chdir(tr[1]);
@@ -55,6 +54,9 @@ static void DecidirComando(char *tr[])
     else if (!strcmp(tr[0], "showenv")) Cmd_showenv(tr + 1);
     else if (!strcmp(tr[0], "showvar")) Cmd_showvar(tr + 1);
     else if (!strcmp(tr[0], "changevar")) Cmd_changevar(tr + 1);
+    else if (!strcmp(tr[0], "fork")) Cmd_fork(tr + 1);
+    else if (!strcmp(tr[0], "ejec")) Cmd_ejec(tr + 1);
+    else if (!strcmp(tr[0], "ejecpri")) Cmd_ejecpri(tr + 1);
 
     else Cmd_pplano(tr);
 }

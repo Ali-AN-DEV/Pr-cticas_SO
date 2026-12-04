@@ -1,7 +1,6 @@
 #ifndef CMD_PROCESOS_P3_H
 #define CMD_PROCESOS_P3_H
 
-void Cmd_exec(char *tr[]);
 void Cmd_pplano(char *arg[]);
 void Cmd_splano(char *arg[]);
 void Cmd_getuid(char *tr[]);
@@ -11,5 +10,8 @@ void Cmd_path(char *tr[]);
 void Cmd_showenv(char *tr[]);
 void Cmd_showvar(char *tr[]);
 void Cmd_changevar(char *tr[]);
+void Cmd_fork(char *tr[]);
+void Cmd_ejec(char *tr[]);
+void Cmd_ejecpri(char *tr[]);
 
 #endif

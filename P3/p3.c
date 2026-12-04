@@ -13,7 +13,6 @@
 #include "ruta_p3.h"
 #include "shell.h"
 #include "entorno_p3.h"
-#include "entorno_p3.h"
 
 
 int main(int argc, char *argv[], char *envp[])
@@ -24,7 +23,6 @@ int main(int argc, char *argv[], char *envp[])
     (void) argv;
     GuardarArg3Main(&envp);
 
-    InicializarTabla();
     InicializarTabla();
     atexit(LiberarTabla);
     inicializarLista();
