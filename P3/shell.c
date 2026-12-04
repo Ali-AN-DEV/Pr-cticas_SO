@@ -18,6 +18,7 @@ static void DecidirComando(char *tr[])
     else if (!strcmp(tr[0], "bye")) exit(0);
     else if (!strcmp(tr[0], "authors")) Cmd_authors(tr + 1);
     else if (!strcmp(tr[0], "pplano")) Cmd_pplano(tr + 1);
+    else if (!strcmp(tr[0], "pplanopri")) Cmd_pplanopri(tr + 1);
     else if (!strcmp(tr[0], "splano")) Cmd_splano(tr + 1);
     else if (!strcmp(tr[0], "chdir")) Cmd_chdir(tr[1]);
     else if (!strcmp(tr[0], "pwd")) Cmd_pwd();

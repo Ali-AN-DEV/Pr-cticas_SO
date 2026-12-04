@@ -1,8 +1,6 @@
 /* Comandos de procesos (P3): getuid, setuid, prio, path, showenv, showvar,
    changevar, fork, ejec, ejecpri, pplano, pplanopri, splano, splanopri,
-   jobs, deljobs.
-   De momento estan las versiones de exec/pplano/splano de la P1:
-   hay que rehacerlas segun el enunciado de la P3 (progspec + execve). */
+   jobs, deljobs. */
 
 
 #include <stdio.h>
@@ -18,48 +16,6 @@
 #include "ruta_p3.h"
 #include "cmd_procesos_p3.h"
 #include "entorno_p3.h"
-
-static int ComprobarSegundoPlano(char *tr[])
-{
-    int i;
-    for (i = 0; tr[i] != NULL; i++)
-        if (!strcmp(tr[i], "&")) {  /* & indica segundo plano */
-            tr[i] = NULL;           /* es el ultimo argumento */
-            return i;               /* si solo hay un & no se ejecuta nada en pplano */
-        }
-    return 0;
-}
-
-static void Proceso(char *tr[], int splano)
-{
-    pid_t pid;
-    int background = splano || ComprobarSegundoPlano(tr);
-
-    if ((pid = fork()) == -1) {
-        perror("Imposible crear proceso");
-        return;
-    }
-    if (pid == 0) {  /* proceso hijo */
-        /* PROVISIONAL (P1): cuando se rehagan pplano/splano, aqui ira
-           EjecutarProgspec(tr, 0, 0) */
-        execvp(tr[0], tr);
-        perror("Imposible ejecutar");
-        exit(255);   /* por si falla exec */
-    }
-    if (!background)
-        waitpid(pid, NULL, 0);
-}
-
-void Cmd_splano(char *arg[])
-{
-    Proceso(arg, 1);
-}
-
-void Cmd_pplano(char *arg[])
-{
-    Proceso(arg, 0);
-}
-
 
 static const char *NombreUsuario(uid_t uid)
 {
@@ -260,9 +216,11 @@ void Cmd_fork(char *tr[])
      se ejecuta prog. Si no hay ninguna, prog hereda environ completo.
    - prog se busca en la ruta del shell (comando path), salvo que tenga '/'.
    - si cambiarPrio, antes se pone la prioridad del proceso a prio.
+   - msg es el texto de los errores: la referencia usa "Imposible ejecutar"
+     en ejec y "No ejecutado" en el hijo de pplano/splano.
    Si todo va bien NO vuelve (execve sustituye el programa). Si vuelve,
-   ya ha mostrado el error. La usaran tambien pplano, splano...           */
-static void EjecutarProgspec(char *tr[], int cambiarPrio, int prio)
+   ya ha mostrado el error.                                               */
+static void EjecutarProgspec(char *tr[], int cambiarPrio, int prio, const char *msg)
 {
     char *entorno[MAXENTRADA / 2];   /* como mucho tantas como palabras */
     const char *ruta;
@@ -273,35 +231,69 @@ static void EjecutarProgspec(char *tr[], int cambiarPrio, int prio)
     entorno[nvars] = NULL;
 
     if (tr[i] == NULL) {                   /* no hay programa */
-        printf("Imposible ejecutar: %s\n", strerror(EFAULT));
+        printf("%s: %s\n", msg, strerror(EFAULT));
         return;
     }
     if ((ruta = BuscarEjecutable(tr[i])) == NULL) {
-        printf("Imposible ejecutar: %s\n", strerror(ENOENT));
+        printf("%s: %s\n", msg, strerror(ENOENT));
         return;
     }
     if (cambiarPrio && setpriority(PRIO_PROCESS, 0, prio) == -1) {   /* 0 = este proceso */
         int err = errno;                    /* perror puede cambiar errno */
         perror("Imposible cambiar prioridad");
         errno = err;
-        perror("Imposible ejecutar");       /* la referencia muestra los dos */
+        perror(msg);                        /* la referencia muestra los dos */
         return;
     }
 
     /* execve tira el buffer de stdout sin escribirlo: lo vaciamos antes */
     fflush(stdout);
     execve(ruta, &tr[i], nvars > 0 ? entorno : environ);
-    perror("Imposible ejecutar");
+    perror(msg);
 }
 
 void Cmd_ejec(char *tr[])
 {
-    EjecutarProgspec(tr, 0, 0);
+    EjecutarProgspec(tr, 0, 0, "Imposible ejecutar");
 }
 
 void Cmd_ejecpri(char *tr[])
 {
     if (tr[0] == NULL)   /* como la referencia: sin argumentos no hace nada */
         return;
-    EjecutarProgspec(tr + 1, 1, atoi(tr[0]));
+    EjecutarProgspec(tr + 1, 1, atoi(tr[0]), "Imposible ejecutar");
+}
+
+/* ---------------- pplano, pplanopri (y splano provisional) ---------------- */
+
+/* Crea un proceso hijo que ejecuta el progspec tr. Si esperar, el shell
+   espera a que termine (primer plano); si no, sigue (segundo plano). */
+static void CrearProceso(char *tr[], int cambiarPrio, int prio, int esperar)
+{
+    pid_t pid;
+
+    fflush(stdout);              /* que el hijo no herede salida pendiente */
+    if ((pid = fork()) == -1) {
+        perror("Imposible crear proceso");
+        return;
+    }
+    if (pid == 0) {              /* hijo: si execve va bien, no vuelve */
+        EjecutarProgspec(tr, cambiarPrio, prio, "No ejecutado");
+        exit(255);               /* exec fallo: el hijo NO puede seguir como shell */
+    }
+    if (esperar)
+        waitpid(pid, NULL, 0);
+    /* TODO splano: en segundo plano hay que anadir pid a la lista de jobs */
+}
+
+void Cmd_pplano(char *tr[])
+{
+    CrearProceso(tr, 0, 0, 1);
+}
+
+void Cmd_pplanopri(char *tr[])
+{
+    if (tr[0] == NULL)           /* como la referencia: sin argumentos no hace nada */
+        return;
+    CrearProceso(tr + 1, 1, atoi(tr[0]), 1);
 }

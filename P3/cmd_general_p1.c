@@ -138,6 +138,8 @@ static const tHelp helps[] = {
     {"fork",    "fork", "El shell hace fork y queda en espera a que su hijo termine"},
     {"ejec",    "ejec [VAR1 VAR2 ...] prog [args...]", "Ejecuta, sin crear proceso, prog con argumentos\n en un entorno que contiene solo las variables VAR1, VAR2... (si no se dan, el entorno completo)\n"},
     {"ejecpri", "ejecpri prio [VAR1 VAR2 ...] prog [args...]", "Ejecuta, sin crear proceso, prog con argumentos con la prioridad cambiada a prio"},
+    {"pplano",    "pplano [VAR1 VAR2 ...] prog [args...]", "Crea un proceso que ejecuta en primer plano prog con argumentos\n (VAR1, VAR2...: entorno con solo esas variables, como en ejec)\n"},
+    {"pplanopri", "pplanopri prio [VAR1 VAR2 ...] prog [args...]", "Crea un proceso que ejecuta en primer plano prog con argumentos con la prioridad cambiada a prio"},
     {NULL, NULL, NULL}
 };
 
