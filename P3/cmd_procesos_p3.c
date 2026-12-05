@@ -57,7 +57,7 @@ void Cmd_setuid(char *tr[])
     } else                                      /* setuid id */
         uid = (uid_t) atoi(tr[0]);
 
-    if (setuid(uid) == -1)
+    if (seteuid(uid) == -1)
         perror("Imposible cambiar credencial");
 }
 
@@ -67,12 +67,10 @@ void Cmd_prio(char *tr[])
     pid_t pid;
     int prio;
 
-    /* sin pid: el del propio shell (como el shell de referencia) */
+    /* sin pid: el del propio shell */
     pid = tr[0] == NULL ? getpid() : (pid_t) atoi(tr[0]);
 
     if (tr[0] == NULL || tr[1] == NULL) {       /* prio [pid]: mostrar */
-        /* getpriority puede devolver -1 como prioridad valida:
-           la unica forma de distinguir el error es mirar errno */
         errno = 0;
         prio = getpriority(PRIO_PROCESS, pid);
         if (prio == -1 && errno != 0)
@@ -101,7 +99,6 @@ void Cmd_path(char *tr[])
         else if (!AnadirDirRuta(tr[1]))
             perror("Imposible realizar operacion -add");
     } else if (!strcmp(tr[0], "-del")) {
-        /* como la referencia: si dir no esta en la ruta, no dice nada */
         if (tr[1] == NULL)
             printf("Imposible realizar operacion -del: %s\n", strerror(ENOENT));
         else
@@ -189,8 +186,6 @@ void Cmd_changevar(char *tr[])
 }
 
 
-/* ---------------- fork ---------------- */
-
 void Cmd_fork(char *tr[])
 {
     pid_t pid;
@@ -210,18 +205,7 @@ void Cmd_fork(char *tr[])
         waitpid(pid, NULL, 0);
 }
 
-/* ---------------- progspec: ejec, ejecpri ---------------- */
 
-/* Ejecuta, SIN crear proceso, el progspec  [VAR1 VAR2 ...] prog [args...]
-   - VAR1, VAR2...: mientras las palabras sean variables que existen en
-     environ, se meten (con su valor) en un entorno nuevo, y solo con ellas
-     se ejecuta prog. Si no hay ninguna, prog hereda environ completo.
-   - prog se busca en la ruta del shell (comando path), salvo que tenga '/'.
-   - si cambiarPrio, antes se pone la prioridad del proceso a prio.
-   - msg es el texto de los errores: la referencia usa "Imposible ejecutar"
-     en ejec y "No ejecutado" en el hijo de pplano/splano.
-   Si todo va bien NO vuelve (execve sustituye el programa). Si vuelve,
-   ya ha mostrado el error.                                               */
 static void EjecutarProgspec(char *tr[], int cambiarPrio, int prio, const char *msg)
 {
     char *entorno[MAXENTRADA / 2];   /* como mucho tantas como palabras */
@@ -244,7 +228,7 @@ static void EjecutarProgspec(char *tr[], int cambiarPrio, int prio, const char *
         int err = errno;                    /* perror puede cambiar errno */
         perror("Imposible cambiar prioridad");
         errno = err;
-        perror(msg);                        /* la referencia muestra los dos */
+        perror(msg);
         return;
     }
 
@@ -261,15 +245,12 @@ void Cmd_ejec(char *tr[])
 
 void Cmd_ejecpri(char *tr[])
 {
-    if (tr[0] == NULL)   /* como la referencia: sin argumentos no hace nada */
+    if (tr[0] == NULL)
         return;
     EjecutarProgspec(tr + 1, 1, atoi(tr[0]), "Imposible ejecutar");
 }
 
-/* ---------------- pplano, pplanopri (y splano provisional) ---------------- */
 
-/* Crea un proceso hijo que ejecuta el progspec tr. Si esperar, el shell
-   espera a que termine (primer plano); si no, sigue (segundo plano). */
 static void CrearProceso(char *tr[], int cambiarPrio, int prio, int esperar)
 {
     pid_t pid;
@@ -285,7 +266,6 @@ static void CrearProceso(char *tr[], int cambiarPrio, int prio, int esperar)
     }
     if (esperar)
         waitpid(pid, NULL, 0);
-    /* Para splano: en segundo plano hay que anadir pid a la lista de jobs */
     else if (!InsertarProceso(pid, tr)) /* segundo plano: apuntarlo y seguir */
         perror("Imposible anadir el proceso a la lista");
 }
@@ -297,7 +277,7 @@ void Cmd_pplano(char *tr[])
 
 void Cmd_pplanopri(char *tr[])
 {
-    if (tr[0] == NULL)           /* como la referencia: sin argumentos no hace nada */
+    if (tr[0] == NULL)           /* sin argumentos no hace nada */
         return;
     CrearProceso(tr + 1, 1, atoi(tr[0]), 1);
 }
@@ -310,12 +290,11 @@ void Cmd_splano(char *tr[])
 
 void Cmd_splanopri(char *tr[])
 {
-    if (tr[0] == NULL)           /* como la referencia: sin argumentos no hace nada */
+    if (tr[0] == NULL)           /* sin argumentos no hace nada */
         return;
     CrearProceso(tr + 1, 1, atoi(tr[0]), 0);   /* cambiar prio en el hijo, sin esperar */
 }
 
-/* ---------------- jobs ---------------- */
 
 void Cmd_jobs(char *tr[])
 {
@@ -329,7 +308,7 @@ void Cmd_deljobs(char *tr[])
     int i;
 
     ActualizarProcesos();
-    for (i = 0; tr[i] != NULL; i++) {   /* como la referencia: otras opciones se ignoran */
+    for (i = 0; tr[i] != NULL; i++) {   /* otras opciones se ignoran */
         if (!strcmp(tr[i], "-term"))
             BorrarProcesos(TERMINADO);
         else if (!strcmp(tr[i], "-sig"))

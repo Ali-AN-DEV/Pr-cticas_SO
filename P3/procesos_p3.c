@@ -23,7 +23,6 @@ typedef struct tProceso {
 
 static tProceso *lista = NULL;
 
-/* ---- Nombre de una senal (de ayudaP3.txt) ---- */
 
 struct SEN {
     char *nombre;

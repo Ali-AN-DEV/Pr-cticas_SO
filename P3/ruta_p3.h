@@ -2,7 +2,7 @@
 #define RUTA_P3_H
 
 /* Ruta de busqueda del shell (comando path): lista de directorios donde
-   se buscan los ejecutables. Empieza vacia, como en el shell de referencia. */
+   se buscan los ejecutables */
 
 int  AnadirDirRuta(const char *dir);   /* al final; admite repetidos. 1 OK, 0 error */
 int  EliminarDirRuta(const char *dir); /* quita la 1a aparicion. 1 si estaba, 0 si no */
